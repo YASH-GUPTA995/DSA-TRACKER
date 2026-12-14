@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DSA question tracker</title>
+<meta name="claude:search" content="A topic-wise coding interview practice tracker with LeetCode links and YouTube solution videos. Each topic has Unsolved and Solved lists; tick a question to move it, search, filter, or add your own.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* layout: header with progress, topic rail on the left, unsolved and solved lists on the right */
+:root{--bg:#f3f5f9;--card:#fff;--fg:#141a26;--mut:#596275;--line:#dde2ec;--acc:#3346d3;--ok:#177a4c;--new:#8a4b00;--disp:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f131c;--card:#171d29;--fg:#e8ebf2;--mut:#9aa4b8;--line:#2a3243;--acc:#8b9bff;--ok:#56c991;--new:#f0ad5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f131c;--card:#171d29;--fg:#e8ebf2;--mut:#9aa4b8;--line:#2a3243;--acc:#8b9bff;--ok:#56c991;--new:#f0ad5c;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:1100px;margin:auto}h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}h1{font-size:26px}h2{font-size:20px}h3{font-size:15px;margin:22px 0 8px}
+.mut{color:var(--mut)}.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-width:0}
+input[type=search]{flex:1 1 220px}button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+nav{display:flex;flex-direction:column;gap:2px}nav button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:none;border-color:transparent}
+nav button[aria-current=true]{background:var(--card);border-color:var(--acc);font-weight:600}nav span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+#pick{display:none;width:100%;margin-bottom:12px}
+@media(max-width:700px){.cols{display:block}nav{display:none}#pick{display:block}}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);flex-wrap:wrap}li:first-child{border-top:0}
+li input{width:18px;height:18px;flex:none;accent-color:var(--ok)}li .n{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.tag{font-size:11px;font-weight:600;color:var(--new);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px}
+a{color:var(--acc);text-decoration:none;font-weight:500}a:hover{text-decoration:underline}.links{display:flex;gap:14px;margin-left:28px}
+.empty{padding:14px;color:var(--mut)}form{display:flex;flex-wrap:wrap;gap:8px}form input{flex:1 1 180px}
+</style>
+<div class="wrap">
+<h1>DSA question tracker</h1>
+<div id="total" class="mut">Loading questions…</div><div class="bar"><i id="tbar" style="width:0"></i></div>
+<div id="save" class="mut" role="status">Connecting to saved progress…</div>
+<div class="tools">
+<input id="q" type="search" placeholder="Search all topics" aria-label="Search all topics">
+<select id="f" aria-label="Filter questions"><option value="all">All questions</option><option value="sheet">Striver sheet</option><option value="mine">Only in my list</option><option value="new">New suggestions</option><option value="added">Added by me</option></select>
+</div>
+<select id="pick" aria-label="Topic"></select>
+<div class="cols"><nav id="nav" aria-label="Topics"></nav><main>
+<h2 id="head"></h2><div id="sub" class="mut"></div>
+<div id="lists"></div>
+<h3>Add a question to this topic</h3>
+<form id="add"><input id="an" placeholder="Question name" required aria-label="Question name"><input id="au" type="url" placeholder="LeetCode link (https://…)" required aria-label="LeetCode link"><input id="ay" type="url" placeholder="YouTube link (optional)" aria-label="YouTube link"><button class="pri">Add question</button></form>
+</main></div></div>
+<script>
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+let D,over={},col=null,cur='Arrays',canSave=false;const KEY='dsa-tracker';
+try{over=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(over));return true}catch(e){return false}};
+const all=()=>D.items.concat(Object.entries(over).filter(([,v])=>v.custom).map(([id,v])=>({id,t:v.t,n:v.n,u:v.u,y:v.y,s:'added',d:0,k:'lc'})));
+const done=x=>over[x.id]&&'done'in over[x.id]?over[x.id].done:!!x.d;
+const safe=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
+const queue={};
+function save(id){const ok=local();if(!col){status(ok?'Saved in this browser only.':'This view cannot save. Changes last until you close it.');return}
+ status('Saving…');queue[id]=(queue[id]||Promise.resolve()).then(()=>col.doc(id).set({...over[id]})).then(()=>status('Saved to your account.')).catch(()=>status('Could not save that change to your account. It is kept in this browser.'))}
+const status=t=>$('save').textContent=t;
+function row(x){const c=el('input',{type:'checkbox',id:'c-'+x.id,checked:done(x),ariaLabel:'Solved: '+x.n});
+ c.onchange=()=>{over[x.id]={...over[x.id],done:c.checked};save(x.id);render()};
+ const n=el('span',{className:'n'},x.n);if(x.s==='new')n.append(el('span',{className:'tag'},'New'));
+ if($('q').value)n.append(el('div',{className:'mut'},x.t));
+ const link=(h,t)=>el('a',{href:h,target:'_blank',rel:'noopener'},t),l=el('span',{className:'links'});
+ if(safe(x.u))l.append(link(x.u,x.k==='other'?'Practice (TUF)':'LeetCode'));
+ l.append(safe(x.y)?link(x.y,'Video'):link('https://www.youtube.com/results?search_query='+encodeURIComponent(x.n+(x.k==='other'?' DSA':' leetcode')+' solution'),'Search YouTube'));
+ return el('li',{},c,n,l)}
+function render(){if(!D)return;const items=all(),f=$('f').value,q=$('q').value.trim().toLowerCase();
+ const nd=items.filter(done).length;$('total').textContent=`${nd} of ${items.length} solved, ${items.length-nd} to go`;$('tbar').style.width=100*nd/items.length+'%';
+ $('nav').replaceChildren();$('pick').replaceChildren();
+ for(const t of D.topics){const g=items.filter(x=>x.t===t),k=g.filter(done).length;
+  const b=el('button',{type:'button'},el('span',{},t),el('span',{},k+'/'+g.length));b.setAttribute('aria-current',t===cur&&!q);b.onclick=()=>{cur=t;$('q').value='';render()};
+  $('nav').append(b);$('pick').append(el('option',{value:t,selected:t===cur},`${t} (${k}/${g.length})`))}
+ const view=items.filter(x=>(q?x.n.toLowerCase().includes(q):x.t===cur)&&(f==='all'||x.s===f));
+ $('head').textContent=q?'Search results':cur;
+ const g=items.filter(x=>x.t===cur);$('sub').textContent=q?`${view.length} matches`:`${g.filter(done).length} of ${g.length} solved`;
+ const y=scrollY,focus=document.activeElement&&document.activeElement.id;
+ $('lists').replaceChildren(...[['Unsolved',x=>!done(x)],['Solved',done]].flatMap(([name,fn])=>{const r=view.filter(fn);
+  return[el('h3',{},`${name} (${r.length})`),el('ul',{},...(r.length?r.map(row):[el('li',{className:'mut'},name==='Unsolved'?'Nothing left here.':'Nothing solved here yet.')]))]}));
+ scrollTo(0,y);if(focus&&$(focus))$(focus).focus({preventScroll:true})}
+$('q').oninput=$('f').onchange=render;$('pick').onchange=e=>{cur=e.target.value;$('q').value='';render()};
+$('add').onsubmit=e=>{e.preventDefault();const u=safe($('au').value.trim()),y=safe($('ay').value.trim());
+ if(!u){status('The question link must start with https://');return}
+ const id='c-'+Date.now().toString(36);over[id]={custom:true,t:cur,n:$('an').value.trim(),u,y,done:false};save(id);e.target.reset();render()};
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;render();connect()}).catch(()=>$('total').textContent='Could not load the question list. Reload the page to try again.');
+async function connect(){const c=window.claude;let db=null,uid=null;
+ try{if(c){db=await c.use('db');const u=await c.use('user');uid=u&&await u.id()}}catch(e){}
+ if(!db||!uid){status('Progress is saved in this browser only.');return}
+ col=db.collection('data/users/'+uid);
+ col.onSnapshot(s=>{for(const d of s.docs)over[d.id]={...d.data()};local();render();status('Progress is saved to your account.')},()=>status('Could not reach saved progress. Showing what this browser has.'))}
+</script>
+
+</body></html>
